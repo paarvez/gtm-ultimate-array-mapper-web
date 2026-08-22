@@ -1,5 +1,5 @@
 homepage: "https://github.com/paarvez/gtm-ultimate-array-mapper-web"
 documentation: "https://github.com/paarvez/gtm-ultimate-array-mapper-web#readme"
 versions:
-  - sha: b1cd92a2a608146581adeb3d5dd4c00ddf1e0a0c
+  - sha: bb563586e0ae3cb1dbb4109913ca1c2bf5b76b9d
     changeNotes: "Initial release of Ultimate Conversion Array Mapper (Web) with 13 platforms, Google Ads Dynamic Remarketing, automatic type sanitization, and smart dynamic visibility."

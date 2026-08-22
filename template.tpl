@@ -885,30 +885,60 @@ ___TEMPLATE_PARAMETERS___
         ]
       },
       {
-        "type": "TEXT",
-        "name": "keyCat",
-        "displayName": "Product Category Key",
+      "type": "TEXT",
+      "name": "keyCat",
+      "displayName": "Product Category Key",
       "help": "The property name for product category in your source array. Defaults to 'item_category'.",
       "simpleValueType": true,
       "valueHint": "item_category",
-        "enablingConditions": [
-          { "paramName": "meta_task", "paramValue": "category", "type": "EQUALS" },
-          { "paramName": "ga4_task", "paramValue": "items", "type": "EQUALS" },
-          { "paramName": "tiktok_task", "paramValue": "contents", "type": "EQUALS" },
-          { "paramName": "tiktok_task", "paramValue": "category", "type": "EQUALS" },
-          { "paramName": "twitter_task", "paramValue": "contents", "type": "EQUALS" },
-          { "paramName": "twitter_task", "paramValue": "category", "type": "EQUALS" },
-          { "paramName": "snap_task", "paramValue": "contents", "type": "EQUALS" },
-          { "paramName": "snap_task", "paramValue": "category", "type": "EQUALS" },
-          { "paramName": "pinterest_task", "paramValue": "contents", "type": "EQUALS" },
-          { "paramName": "pinterest_task", "paramValue": "items", "type": "EQUALS" },
-          { "paramName": "pinterest_task", "paramValue": "category", "type": "EQUALS" },
-          { "paramName": "klaviyo_task", "paramValue": "items", "type": "EQUALS" },
-          { "paramName": "klaviyo_task", "paramValue": "item", "type": "EQUALS" },
-          { "paramName": "klaviyo_task", "paramValue": "categories", "type": "EQUALS" },
-          { "paramName": "reddit_task", "paramValue": "items", "type": "EQUALS" }
-        ]
-      },
+      "enablingConditions": [
+        {
+                "paramName": "meta_task",
+                "paramValue": "category",
+                "type": "EQUALS"
+        },
+        {
+                "paramName": "ga4_task",
+                "paramValue": "items",
+                "type": "EQUALS"
+        },
+        {
+                "paramName": "tiktok_task",
+                "paramValue": "category",
+                "type": "EQUALS"
+        },
+        {
+                "paramName": "twitter_task",
+                "paramValue": "category",
+                "type": "EQUALS"
+        },
+        {
+                "paramName": "snap_task",
+                "paramValue": "category",
+                "type": "EQUALS"
+        },
+        {
+                "paramName": "pinterest_task",
+                "paramValue": "category",
+                "type": "EQUALS"
+        },
+        {
+                "paramName": "klaviyo_task",
+                "paramValue": "items",
+                "type": "EQUALS"
+        },
+        {
+                "paramName": "klaviyo_task",
+                "paramValue": "item",
+                "type": "EQUALS"
+        },
+        {
+                "paramName": "klaviyo_task",
+                "paramValue": "categories",
+                "type": "EQUALS"
+        }
+]
+    },
       {
         "type": "TEXT",
         "name": "googleBusinessVertical",
@@ -1173,7 +1203,6 @@ function getContents(arr, platform) {
     if (platform === 'snap') {
       let itemObj = {
         id: cleanId(getId(arr[i])),
-        item_category: arr[i][keyCat],
         item_price: cleanPrice(arr[i][keyPr]),
         quantity: qt
       };
@@ -1187,7 +1216,6 @@ function getContents(arr, platform) {
       let itemObj = {
         content_id: id ? cleanId(id) : undefined,
         content_type: contentType,
-        content_category: arr[i][keyCat],
         content_name: arr[i][keyNm],
         quantity: qt,
         price: cleanPrice(arr[i][keyPr])
@@ -1200,7 +1228,7 @@ function getContents(arr, platform) {
       let itemObj = {
         content_id: cleanId(getId(arr[i])),
         content_name: arr[i][keyNm],
-        content_type: arr[i][keyCat],
+        content_type: 'product',
         num_items: qt,
         content_price: cleanPrice(arr[i][keyPr])
       };
@@ -1213,8 +1241,7 @@ function getContents(arr, platform) {
         id: cleanId(getId(arr[i])),
         item_price: cleanPrice(arr[i][keyPr]),
         quantity: qt,
-        item_name: arr[i][keyNm],
-        item_category: arr[i][keyCat]
+        item_name: arr[i][keyNm]
       };
       applyCustomParams(itemObj, arr[i]);
       contents.push(itemObj);
@@ -1302,8 +1329,7 @@ function getItems(arr, platform) {
         product_id: cleanId(getId(arr[i])),
         product_name: arr[i][keyNm],
         product_quantity: qt,
-        product_price: cleanPrice(arr[i][keyPr]),
-        product_category: arr[i][keyCat]
+        product_price: cleanPrice(arr[i][keyPr])
       };
       applyCustomParams(itemObj, arr[i]);
       items.push(itemObj);
@@ -1315,8 +1341,7 @@ function getItems(arr, platform) {
         id: id ? cleanId(id) : undefined,
         item_price: cleanPrice(arr[i][keyPr]),
         quantity: qt,
-        name: arr[i][keyNm],
-        category: arr[i][keyCat]
+        name: arr[i][keyNm]
       };
       applyCustomParams(itemObj, arr[i]);
       items.push(itemObj);
