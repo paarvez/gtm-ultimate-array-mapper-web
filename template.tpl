@@ -1760,11 +1760,50 @@ function appendKlaviyoCategories(targetArr, val) {
   }
 }
 
+function hasBalancedJsonBrackets(str) {
+  const firstCh = str.charAt(0);
+  const lastCh = str.charAt(str.length - 1);
+  if (!((firstCh === '[' && lastCh === ']') || (firstCh === '{' && lastCh === '}'))) {
+    return false;
+  }
+  let braceDepth = 0;
+  let bracketDepth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < str.length; i = i + 1) {
+    const ch = str.charAt(i);
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === '{') {
+      braceDepth = braceDepth + 1;
+    } else if (ch === '}') {
+      braceDepth = braceDepth - 1;
+      if (braceDepth < 0) return false;
+    } else if (ch === '[') {
+      bracketDepth = bracketDepth + 1;
+    } else if (ch === ']') {
+      bracketDepth = bracketDepth - 1;
+      if (bracketDepth < 0) return false;
+    }
+  }
+  return !inString && braceDepth === 0 && bracketDepth === 0;
+}
+
 function normalizeInputArray(raw) {
   let input = raw;
   if (getType(input) === 'string') {
     const trimmed = input.trim();
-    if (trimmed && (trimmed.charAt(0) === '[' || trimmed.charAt(0) === '{')) {
+    if (trimmed && hasBalancedJsonBrackets(trimmed)) {
       const parsed = JSON.parse(trimmed);
       if (parsed !== undefined) {
         input = parsed;
