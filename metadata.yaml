@@ -1,6 +1,8 @@
 homepage: "https://github.com/paarvez/gtm-ultimate-array-mapper-web"
 documentation: "https://github.com/paarvez/gtm-ultimate-array-mapper-web#readme"
 versions:
+  - sha: f3196a502099c64659b4b6189ef526a33fd01aed
+    changeNotes: "Attach item_brand, item_variant, and coupon to Google Ads items only when the matching key field is set (GA4 keeps defaults). priceInCents now applies only to item prices and discounts, not primaryValue."
   - sha: 8f2ac42a87dc0e502882aca7a4f5c2be477fa6eb
     changeNotes: "Pre-validate JSON bracket and quote balance via hasBalancedJsonBrackets() before calling JSON.parse() to avoid GTM Console parse errors on truncated strings."
   - sha: 98e6d05e9604bd0822a63ba08b29ed44b10c065d
