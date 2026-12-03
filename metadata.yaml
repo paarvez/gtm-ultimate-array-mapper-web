@@ -1,6 +1,8 @@
 homepage: "https://github.com/paarvez/gtm-ultimate-array-mapper-web"
 documentation: "https://github.com/paarvez/gtm-ultimate-array-mapper-web#readme"
 versions:
+  - sha: 0d602891bbae02cca9afe2bae1621790e3ff9c29
+    changeNotes: "Fix GTM test scenario names to remove punctuation rejected by the GTM Template Editor validator."
   - sha: 2f15fc434aa033bbcc47103ef230a393685bb828
     changeNotes: "Add dot-notation paths, JSON/single-object input resilience, comma-separated ID fallback chains, ID prefix/suffix/case tools, Shopify GID stripping and missing-variant fallback, ID deduplication, primaryValue override, discount subtraction, priceInCents, extra GA4/Google Ads keys, omitEmpty, maxItems, multi-item text modes, contentType/contentTypeOpenAI UI controls, zero-permission OpenAI currency support, additionalKeyIdMode override option, and 8 embedded GTM unit test scenarios."
   - sha: a8d69671db6605e15c32752359236968b8498f8a
