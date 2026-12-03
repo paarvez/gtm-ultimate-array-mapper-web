@@ -2393,7 +2393,7 @@ ___WEB_PERMISSIONS___
 ___TESTS___
 
 scenarios:
-  - name: "1. useAdditionalKeyId fallback and override modes"
+  - name: "1 - useAdditionalKeyId fallback and override modes"
     code: |-
       const items = [
         { item_id: 'PRIMARY-1', productId: 'ALT-1', price: 10 },
@@ -2423,7 +2423,7 @@ scenarios:
       });
       assertThat(overrideRes).isEqualTo(['ALT-1', 'ALT-2', 'ALT-3']);
 
-  - name: "2. cleanPrice handles US, EU, spaced, currency, priceInCents, and invalid values"
+  - name: "2 - cleanPrice US EU spaced currency cents and invalid values"
     code: |-
       const contents = runCode({
         platform: 'meta',
@@ -2470,7 +2470,7 @@ scenarios:
       assertThat(centsContents[1].item_price).isEqualTo(25.5);
       assertThat(centsContents[2].item_price).isEqualTo(0);
 
-  - name: "3. cleanQuantity handles decimals, zero, negative, empty, and valid integers"
+  - name: "3 - cleanQuantity decimals zero negative empty and integers"
     code: |-
       const contents = runCode({
         platform: 'meta',
@@ -2506,7 +2506,7 @@ scenarios:
       });
       assertThat(totalQty).isEqualTo(8);
 
-  - name: "4. Stale hidden *_task keys are ignored when platform switches"
+  - name: "4 - Stale hidden task keys ignored on platform switch"
     code: |-
       const ga4Res = runCode({
         platform: 'ga4',
@@ -2531,7 +2531,7 @@ scenarios:
       });
       assertThat(metaValRes).isEqualTo(75);
 
-  - name: "5. KeyId fallback chain, dot-notation, prefix/suffix/case, Shopify GIDs & fallback, dedupe"
+  - name: "5 - KeyId fallback chain paths prefix suffix case Shopify GID dedupe"
     code: |-
       const powerIds = runCode({
         platform: 'googleAds',
@@ -2594,7 +2594,7 @@ scenarios:
       });
       assertThat(emptyGidFallback).isEqualTo(['ALT-1']);
 
-  - name: "6. primaryValue override and fallback to sum((price - discount) * quantity)"
+  - name: "6 - primaryValue override and discount subtraction fallback"
     code: |-
       const overrideVal = runCode({
         platform: 'googleAds',
@@ -2631,7 +2631,7 @@ scenarios:
       assertThat(discountedItems[0].price).isEqualTo(85);
       assertThat(discountedItems[1].price).isEqualTo(0);
 
-  - name: "7. JSON-stringified array, single-object wrap, and null/non-object element safety"
+  - name: "7 - JSON stringified array single object wrap null safety"
     code: |-
       const jsonArrRes = runCode({
         platform: 'meta',
@@ -2681,7 +2681,7 @@ scenarios:
       });
       assertThat(allInvalidRes).isUndefined();
 
-  - name: "8. Category mapping, contentType, OpenAI currencyValue, GA4 extra keys, multiItem, maxItems, jsonOutput"
+  - name: "8 - Category mapping contentType currency keys multiItem maxItems"
     code: |-
       const JSON = require('JSON');
       const tiktokJson = runCode({
