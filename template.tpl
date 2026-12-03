@@ -1524,6 +1524,34 @@ function isPrimitiveText(val) {
   return t === 'string' && val.trim() !== '';
 }
 
+function isNonEmptyObject(obj) {
+  if (getType(obj) !== 'object') return false;
+  for (let k in obj) {
+    if (k !== undefined) return true;
+  }
+  return false;
+}
+
+function getScalarTextVal(item, keySpec) {
+  const val = getFieldVal(item, keySpec);
+  if (isPrimitiveText(val)) return val;
+  if (getType(val) === 'array') {
+    let parts = [];
+    for (let i = 0; i < val.length; i++) {
+      if (isPrimitiveText(val[i])) {
+        parts.push(makeString(val[i]).trim());
+      }
+    }
+    return parts.length ? parts.join(', ') : undefined;
+  }
+  return undefined;
+}
+
+function isUnsafeKey(key) {
+  return key === '__proto__' || key === 'constructor' || key === 'prototype' ||
+    key === 'toString' || key === 'valueOf' || key === 'hasOwnProperty';
+}
+
 function isNonNegativeIntString(str) {
   if (!str) return false;
   for (let i = 0; i < str.length; i++) {
@@ -1538,15 +1566,17 @@ function getPath(obj, path) {
   if (rootType !== 'object' && rootType !== 'array') return undefined;
   if (!path || getType(path) !== 'string') return undefined;
   const cleanPath = path.trim();
-  if (!cleanPath) return undefined;
-  if (rootType === 'object' && obj[cleanPath] !== undefined) return obj[cleanPath];
+  if (!cleanPath || isUnsafeKey(cleanPath)) return undefined;
+  if (rootType === 'object' && obj[cleanPath] !== undefined && getType(obj[cleanPath]) !== 'function') {
+    return obj[cleanPath];
+  }
   if (cleanPath.indexOf('.') === -1) return undefined;
 
   const parts = cleanPath.split('.');
   let curr = obj;
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i].trim();
-    if (!part) return undefined;
+    if (!part || isUnsafeKey(part)) return undefined;
     const currType = getType(curr);
     if (currType === 'object') {
       curr = curr[part];
@@ -1558,6 +1588,7 @@ function getPath(obj, path) {
     } else {
       return undefined;
     }
+    if (getType(curr) === 'function') return undefined;
     if (curr === undefined || curr === null) {
       return i === parts.length - 1 ? curr : undefined;
     }
@@ -1671,11 +1702,12 @@ function getId(item) {
 function applyCustomParams(targetObj, sourceItem) {
   if (!customParamMap || getType(sourceItem) !== 'object') return targetObj;
   for (let srcKey in customParamMap) {
+    if (isUnsafeKey(srcKey)) continue;
     const val = getPath(sourceItem, srcKey);
     if (val !== undefined && val !== null) {
       let rawTargetKey = customParamMap[srcKey];
       let targetKey = rawTargetKey ? makeString(rawTargetKey).trim() : '';
-      if (targetKey) {
+      if (targetKey && !isUnsafeKey(targetKey)) {
         targetObj[targetKey] = val;
       }
     }
@@ -1740,6 +1772,7 @@ function normalizeInputArray(raw) {
     }
   }
   if (getType(input) === 'object') {
+    if (!isNonEmptyObject(input)) return undefined;
     input = [input];
   }
   if (getType(input) !== 'array' || !input.length) {
@@ -1926,7 +1959,7 @@ function getContents(arr, platform) {
     if (platform === 'snap') {
       let itemObj = {
         id: itemId !== undefined ? itemId : (shouldOmitEmpty ? undefined : ''),
-        item_category: getFieldVal(arr[i], keyCat),
+        item_category: getScalarTextVal(arr[i], keyCat),
         item_price: unitPrice,
         quantity: qt
       };
@@ -1939,8 +1972,8 @@ function getContents(arr, platform) {
       let itemObj = {
         content_id: itemId,
         content_type: contentType,
-        content_name: getFieldVal(arr[i], keyNm),
-        content_category: getFieldVal(arr[i], keyCat),
+        content_name: getScalarTextVal(arr[i], keyNm),
+        content_category: getScalarTextVal(arr[i], keyCat),
         quantity: qt,
         price: unitPrice
       };
@@ -1951,7 +1984,7 @@ function getContents(arr, platform) {
     if (platform === 'twitter') {
       let itemObj = {
         content_id: itemId !== undefined ? itemId : (shouldOmitEmpty ? undefined : ''),
-        content_name: getFieldVal(arr[i], keyNm),
+        content_name: getScalarTextVal(arr[i], keyNm),
         content_type: 'product',
         num_items: qt,
         content_price: unitPrice
@@ -1965,8 +1998,8 @@ function getContents(arr, platform) {
         id: itemId !== undefined ? itemId : (shouldOmitEmpty ? undefined : ''),
         item_price: unitPrice,
         quantity: qt,
-        item_name: getFieldVal(arr[i], keyNm),
-        item_category: getFieldVal(arr[i], keyCat)
+        item_name: getScalarTextVal(arr[i], keyNm),
+        item_category: getScalarTextVal(arr[i], keyCat)
       };
       applyCustomParams(itemObj, arr[i]);
       contents.push(sanitizeOutputObject(itemObj));
@@ -2004,10 +2037,10 @@ function getItems(arr, platform) {
     if (platform === 'ga4') {
       let itemObj = {
         item_id: itemId !== undefined ? itemId : (shouldOmitEmpty ? undefined : ''),
-        item_name: getFieldVal(arr[i], keyNm),
+        item_name: getScalarTextVal(arr[i], keyNm),
         quantity: qt,
         price: unitPrice,
-        item_category: getFieldVal(arr[i], keyCat)
+        item_category: getScalarTextVal(arr[i], keyCat)
       };
       applyExtraStandardKeys(itemObj, arr[i]);
       applyCustomParams(itemObj, arr[i]);
@@ -2018,7 +2051,7 @@ function getItems(arr, platform) {
       let itemObj = {
         id: itemId !== undefined ? itemId : (shouldOmitEmpty ? undefined : ''),
         price: unitPrice,
-        name: getFieldVal(arr[i], keyNm),
+        name: getScalarTextVal(arr[i], keyNm),
         quantity: qt
       };
       applyCustomParams(itemObj, arr[i]);
@@ -2031,10 +2064,10 @@ function getItems(arr, platform) {
 
       let itemObj = {
         ProductID: itemId !== undefined ? itemId : (shouldOmitEmpty ? undefined : ''),
-        ProductName: getFieldVal(arr[i], keyNm),
+        ProductName: getScalarTextVal(arr[i], keyNm),
         Quantity: qt,
         ItemPrice: unitPrice,
-        ImageURL: getFieldVal(arr[i], keyImg),
+        ImageURL: getScalarTextVal(arr[i], keyImg),
         ProductCategories: cat
       };
       applyCustomParams(itemObj, arr[i]);
@@ -2054,10 +2087,10 @@ function getItems(arr, platform) {
     if (platform === 'pinterest') {
       let itemObj = {
         product_id: itemId !== undefined ? itemId : (shouldOmitEmpty ? undefined : ''),
-        product_name: getFieldVal(arr[i], keyNm),
+        product_name: getScalarTextVal(arr[i], keyNm),
         product_quantity: qt,
         product_price: unitPrice,
-        product_category: getFieldVal(arr[i], keyCat)
+        product_category: getScalarTextVal(arr[i], keyCat)
       };
       applyCustomParams(itemObj, arr[i]);
       items.push(sanitizeOutputObject(itemObj));
@@ -2068,8 +2101,8 @@ function getItems(arr, platform) {
         id: itemId,
         item_price: unitPrice,
         quantity: qt,
-        name: getFieldVal(arr[i], keyNm),
-        category: getFieldVal(arr[i], keyCat)
+        name: getScalarTextVal(arr[i], keyNm),
+        category: getScalarTextVal(arr[i], keyCat)
       };
       applyCustomParams(itemObj, arr[i]);
       items.push(sanitizeOutputObject(itemObj));
@@ -2078,7 +2111,7 @@ function getItems(arr, platform) {
     if (platform === 'rakuten') {
       let itemObj = {
         sku: itemId !== undefined ? itemId : (shouldOmitEmpty ? undefined : ''),
-        product_name: getFieldVal(arr[i], keyNm),
+        product_name: getScalarTextVal(arr[i], keyNm),
         quantity: qt,
         amount: toFixed2(unitPrice * 100 * qt),
         optional_data: {}
@@ -2125,10 +2158,10 @@ function getItem(arr, platform) {
   appendKlaviyoCategories(cat, getFieldVal(arr[0], keyCat));
   let itemObj = {
     ProductID: itemId !== undefined ? itemId : (shouldOmitEmpty ? undefined : ''),
-    ProductName: getFieldVal(arr[0], keyNm),
+    ProductName: getScalarTextVal(arr[0], keyNm),
     Quantity: qt,
     ItemPrice: unitPrice,
-    ImageURL: getFieldVal(arr[0], keyImg),
+    ImageURL: getScalarTextVal(arr[0], keyImg),
     Categories: cat
   };
   applyCustomParams(itemObj, arr[0]);
@@ -2321,7 +2354,7 @@ function getSingleOrMultiText(arr, textKey) {
   if (mode === 'first') {
     for (let i = 0; i < arr.length; i++) {
       if (getType(arr[i]) !== 'object') continue;
-      const val = getFieldVal(arr[i], textKey);
+      const val = getScalarTextVal(arr[i], textKey);
       if (isPrimitiveText(val)) return makeString(val).trim();
     }
     return '';
@@ -2331,7 +2364,7 @@ function getSingleOrMultiText(arr, textKey) {
     let vals = [];
     for (let i = 0; i < arr.length; i++) {
       if (getType(arr[i]) !== 'object') continue;
-      const val = getFieldVal(arr[i], textKey);
+      const val = getScalarTextVal(arr[i], textKey);
       if (isPrimitiveText(val)) {
         const s = makeString(val).trim();
         if (s && vals.indexOf(s) === -1) {
@@ -2343,7 +2376,7 @@ function getSingleOrMultiText(arr, textKey) {
   }
 
   if (arr.length !== 1 || getType(arr[0]) !== 'object') return '';
-  const singleVal = getFieldVal(arr[0], textKey);
+  const singleVal = getScalarTextVal(arr[0], textKey);
   return isPrimitiveText(singleVal) ? makeString(singleVal) : '';
 }
 
@@ -2680,6 +2713,13 @@ scenarios:
         orderItems: [null, undefined, 'bad', 42]
       });
       assertThat(allInvalidRes).isUndefined();
+
+      const emptyObjRes = runCode({
+        platform: 'meta',
+        meta_task: 'contents',
+        orderItems: '{}'
+      });
+      assertThat(emptyObjRes).isUndefined();
 
   - name: "8 - Category mapping contentType currency keys multiItem maxItems"
     code: |-
