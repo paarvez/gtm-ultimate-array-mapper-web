@@ -1,6 +1,8 @@
 homepage: "https://github.com/paarvez/gtm-ultimate-array-mapper-web"
 documentation: "https://github.com/paarvez/gtm-ultimate-array-mapper-web#readme"
 versions:
+  - sha: 98e6d05e9604bd0822a63ba08b29ed44b10c065d
+    changeNotes: "Reject empty-object orderItems ({}), sanitize non-primitive objects/arrays on scalar text and category fields via getScalarTextVal(), and block unsafe prototype/function keys in getPath() and applyCustomParams()."
   - sha: 0d602891bbae02cca9afe2bae1621790e3ff9c29
     changeNotes: "Fix GTM test scenario names to remove punctuation rejected by the GTM Template Editor validator."
   - sha: 2f15fc434aa033bbcc47103ef230a393685bb828
