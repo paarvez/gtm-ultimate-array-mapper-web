@@ -1,6 +1,8 @@
 homepage: "https://github.com/paarvez/gtm-ultimate-array-mapper-web"
 documentation: "https://github.com/paarvez/gtm-ultimate-array-mapper-web#readme"
 versions:
+  - sha: 8f2ac42a87dc0e502882aca7a4f5c2be477fa6eb
+    changeNotes: "Pre-validate JSON bracket and quote balance via hasBalancedJsonBrackets() before calling JSON.parse() to avoid GTM Console parse errors on truncated strings."
   - sha: 98e6d05e9604bd0822a63ba08b29ed44b10c065d
     changeNotes: "Reject empty-object orderItems ({}), sanitize non-primitive objects/arrays on scalar text and category fields via getScalarTextVal(), and block unsafe prototype/function keys in getPath() and applyCustomParams()."
   - sha: 0d602891bbae02cca9afe2bae1621790e3ff9c29
