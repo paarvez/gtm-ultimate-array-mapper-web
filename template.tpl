@@ -952,7 +952,7 @@ ___TEMPLATE_PARAMETERS___
         "displayName": "Primary Value Override",
         "simpleValueType": true,
         "valueHint": "{{dlv - ecommerce.value}}",
-        "help": "Optional pre-calculated order value variable. Cleaned with cleanPrice(); if empty, 0, or invalid, automatically falls back to sum(price * quantity).",
+        "help": "Optional pre-calculated order value variable (not divided by priceInCents). If empty, 0, or invalid, automatically falls back to sum((price - discount) * quantity).",
         "enablingConditions": [
           { "paramName": "meta_task", "paramValue": "value", "type": "EQUALS" },
           { "paramName": "ga4_task", "paramValue": "value", "type": "EQUALS" },
@@ -1069,7 +1069,7 @@ ___TEMPLATE_PARAMETERS___
         "checkboxText": "Source prices are in minor units / cents (divide by 100)",
         "simpleValueType": true,
         "defaultValue": false,
-        "help": "Enable if source prices (and Primary Value Override, if used) are sent in cents (e.g. 1999 -> 19.99).",
+        "help": "Enable if source item prices/discounts are sent in cents (e.g. 1999 -> 19.99). Does not divide Primary Value Override.",
         "enablingConditions": [
           { "paramName": "meta_task", "paramValue": "contents", "type": "EQUALS" },
           { "paramName": "meta_task", "paramValue": "value", "type": "EQUALS" },
@@ -1210,7 +1210,7 @@ ___TEMPLATE_PARAMETERS___
         "type": "TEXT",
         "name": "keyBrand",
         "displayName": "Product Brand Key",
-        "help": "Property name or dot-notation path for item_brand on GA4 items and Google Ads Cart Data. Defaults to 'item_brand'.",
+        "help": "Property name or dot-notation path for item_brand. Defaults to 'item_brand' on GA4; on Google Ads items it is attached only when set.",
         "simpleValueType": true,
         "valueHint": "item_brand",
         "enablingConditions": [
@@ -1223,7 +1223,7 @@ ___TEMPLATE_PARAMETERS___
         "type": "TEXT",
         "name": "keyVariant",
         "displayName": "Product Variant Key",
-        "help": "Property name or dot-notation path for item_variant on GA4 items and Google Ads Cart Data. Defaults to 'item_variant'.",
+        "help": "Property name or dot-notation path for item_variant. Defaults to 'item_variant' on GA4; on Google Ads items it is attached only when set.",
         "simpleValueType": true,
         "valueHint": "item_variant",
         "enablingConditions": [
@@ -1236,7 +1236,7 @@ ___TEMPLATE_PARAMETERS___
         "type": "TEXT",
         "name": "keyCoupon",
         "displayName": "Item Coupon Key",
-        "help": "Property name or dot-notation path for coupon on GA4 items and Google Ads Cart Data. Defaults to 'coupon'.",
+        "help": "Property name or dot-notation path for coupon. Defaults to 'coupon' on GA4; on Google Ads items it is attached only when set.",
         "simpleValueType": true,
         "valueHint": "coupon",
         "enablingConditions": [
@@ -1505,9 +1505,6 @@ const keyQt = data.keyQt || 'quantity';
 const keyCat = data.keyCat || 'item_category';
 const keyImg = data.keyImg || 'image_url';
 const keyDiscount = data.keyDiscount || 'discount';
-const keyBrand = data.keyBrand || 'item_brand';
-const keyVariant = data.keyVariant || 'item_variant';
-const keyCoupon = data.keyCoupon || 'coupon';
 const shouldOmitEmpty = data.omitEmpty !== false;
 const customParamMap = data.customParams ? makeTableMap(data.customParams, 'cusKey', 'cusName') : {};
 const keyCatList = data.keyCatList ? data.keyCatList.split(',') : [];
@@ -1715,23 +1712,22 @@ function applyCustomParams(targetObj, sourceItem) {
   return targetObj;
 }
 
-function applyExtraStandardKeys(targetObj, sourceItem) {
-  const brandVal = getFieldVal(sourceItem, keyBrand);
-  const brandType = getType(brandVal);
-  if ((brandType === 'string' || brandType === 'number') && !isEmptyValue(brandVal)) {
-    targetObj.item_brand = brandVal;
-  }
-
-  const variantVal = getFieldVal(sourceItem, keyVariant);
-  const variantType = getType(variantVal);
-  if ((variantType === 'string' || variantType === 'number') && !isEmptyValue(variantVal)) {
-    targetObj.item_variant = variantVal;
-  }
-
-  const couponVal = getFieldVal(sourceItem, keyCoupon);
-  const couponType = getType(couponVal);
-  if ((couponType === 'string' || couponType === 'number') && !isEmptyValue(couponVal)) {
-    targetObj.coupon = couponVal;
+function applyExtraStandardKeys(targetObj, sourceItem, requireExplicit) {
+  const specs = [
+    ['keyBrand', 'item_brand', 'item_brand'],
+    ['keyVariant', 'item_variant', 'item_variant'],
+    ['keyCoupon', 'coupon', 'coupon']
+  ];
+  for (let i = 0; i < specs.length; i++) {
+    const rawKey = data[specs[i][0]];
+    const explicitKey = rawKey !== undefined && rawKey !== null ? makeString(rawKey).trim() : '';
+    const srcKey = requireExplicit ? explicitKey : (explicitKey || specs[i][1]);
+    if (!srcKey) continue;
+    const val = getFieldVal(sourceItem, srcKey);
+    const valType = getType(val);
+    if ((valType === 'string' || (valType === 'number' && val * 0 === 0)) && !isEmptyValue(val)) {
+      targetObj[specs[i][2]] = val;
+    }
   }
 }
 
@@ -1855,9 +1851,10 @@ function resolveCurrency(item, arr) {
 }
 
 function getItemUnitPrice(item) {
-  let price = cleanPrice(getFieldVal(item, keyPr));
+  const applyCents = !!data.priceInCents;
+  let price = cleanPrice(getFieldVal(item, keyPr), applyCents);
   if (data.subtractDiscount) {
-    const disc = cleanPrice(getFieldVal(item, keyDiscount));
+    const disc = cleanPrice(getFieldVal(item, keyDiscount), applyCents);
     if (disc > 0) {
       price = toFixed2(price - disc);
     }
@@ -1877,7 +1874,7 @@ function runTask() {
 
   if (inputArray === undefined) {
     if ((task === 'value' || task === 'ecomm_totalvalue') && !isEmptyValue(data.primaryValue)) {
-      const primary = cleanPrice(data.primaryValue);
+      const primary = cleanPrice(data.primaryValue, false);
       if (primary > 0) {
         let valResult = primary;
         if (platform === 'openai') {
@@ -1952,7 +1949,7 @@ function getGoogleAdsRetailItems(arr) {
       quantity: cleanQuantity(getFieldVal(arr[i], keyQt)),
       google_business_vertical: vertical
     };
-    applyExtraStandardKeys(itemObj, arr[i]);
+    applyExtraStandardKeys(itemObj, arr[i], true);
     applyCustomParams(itemObj, arr[i]);
     items.push(sanitizeOutputObject(itemObj));
   }
@@ -1969,7 +1966,7 @@ function getGoogleAdsOfflineItems(arr) {
       unitPrice: getItemUnitPrice(arr[i]),
       quantity: cleanQuantity(getFieldVal(arr[i], keyQt))
     };
-    applyExtraStandardKeys(itemObj, arr[i]);
+    applyExtraStandardKeys(itemObj, arr[i], true);
     applyCustomParams(itemObj, arr[i]);
     items.push(sanitizeOutputObject(itemObj));
   }
@@ -2081,7 +2078,7 @@ function getItems(arr, platform) {
         price: unitPrice,
         item_category: getScalarTextVal(arr[i], keyCat)
       };
-      applyExtraStandardKeys(itemObj, arr[i]);
+      applyExtraStandardKeys(itemObj, arr[i], false);
       applyCustomParams(itemObj, arr[i]);
       items.push(sanitizeOutputObject(itemObj));
     }
@@ -2210,7 +2207,7 @@ function getItem(arr, platform) {
 function getValue(arr, platform) {
   let value = 0;
   if (!isEmptyValue(data.primaryValue)) {
-    const primary = cleanPrice(data.primaryValue);
+    const primary = cleanPrice(data.primaryValue, false);
     value = primary > 0 ? primary : getTotalValue(arr, keyPr, keyQt);
   } else {
     value = getTotalValue(arr, keyPr, keyQt);
@@ -2300,10 +2297,10 @@ function parseMonetaryNumber(val) {
   return parsed * 0 === 0 ? parsed : undefined;
 }
 
-function cleanPrice(val) {
+function cleanPrice(val, applyCents) {
   const parsed = parseMonetaryNumber(val);
   if (parsed === undefined) return 0;
-  const adjusted = data.priceInCents ? parsed / 100 : parsed;
+  const adjusted = applyCents ? parsed / 100 : parsed;
   return toFixed2(adjusted);
 }
 
@@ -2902,6 +2899,71 @@ scenarios:
         ]
       });
       assertThat(cappedCats).isEqualTo(['Shoes', 'Hats']);
+
+      const gadsItem = [{ item_id: 'A1', price: 10, quantity: 1, item_brand: 'Acme', item_variant: 'Red', coupon: 'X1' }];
+      const gadsRetailDefault = runCode({
+        platform: 'googleAds',
+        googleAds_task: 'items_retail',
+        orderItems: gadsItem
+      });
+      assertThat(gadsRetailDefault).isEqualTo([
+        { id: 'A1', price: 10, quantity: 1, google_business_vertical: 'retail' }
+      ]);
+
+      const gadsOfflineDefault = runCode({
+        platform: 'googleAds',
+        googleAds_task: 'items_offline',
+        orderItems: gadsItem
+      });
+      assertThat(gadsOfflineDefault).isEqualTo([
+        { productId: 'A1', unitPrice: 10, quantity: 1 }
+      ]);
+
+      const gadsOfflineExplicit = runCode({
+        platform: 'googleAds',
+        googleAds_task: 'items_offline',
+        keyBrand: 'item_brand',
+        orderItems: gadsItem
+      });
+      assertThat(gadsOfflineExplicit).isEqualTo([
+        { productId: 'A1', unitPrice: 10, quantity: 1, item_brand: 'Acme' }
+      ]);
+
+      const ga4ExtraDefault = runCode({
+        platform: 'ga4',
+        ga4_task: 'items',
+        orderItems: gadsItem
+      });
+      assertThat(ga4ExtraDefault[0].item_brand).isEqualTo('Acme');
+      assertThat(ga4ExtraDefault[0].item_variant).isEqualTo('Red');
+      assertThat(ga4ExtraDefault[0].coupon).isEqualTo('X1');
+
+      const centsPrimary = runCode({
+        platform: 'meta',
+        meta_task: 'value',
+        priceInCents: true,
+        primaryValue: '19.99',
+        orderItems: [{ item_id: '1', price: 1999, quantity: 1 }]
+      });
+      assertThat(centsPrimary).isEqualTo(19.99);
+
+      const centsFallback = runCode({
+        platform: 'meta',
+        meta_task: 'value',
+        priceInCents: true,
+        primaryValue: '0',
+        orderItems: [{ item_id: '1', price: 1999, quantity: 2 }]
+      });
+      assertThat(centsFallback).isEqualTo(39.98);
+
+      const centsNoItems = runCode({
+        platform: 'meta',
+        meta_task: 'value',
+        priceInCents: true,
+        primaryValue: '19.99',
+        orderItems: []
+      });
+      assertThat(centsNoItems).isEqualTo(19.99);
 
 setup: ''
 

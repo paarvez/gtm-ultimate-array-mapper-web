@@ -5,7 +5,7 @@ Google Tag Manager Web variable template that converts ecommerce product arrays 
 ## What it handles
 
 - Parses US, European, and space-grouped prices (`$1,299.50`, `€75,09`, `1.299,50`, `1 299,50`, `BDT 1,500`, `Rs. 1,500`) to 2-decimal numbers, returning `0` on invalid values.
-- Supports dividing minor-unit prices by 100 (`priceInCents`), subtracting per-item discounts (`subtractDiscount`), and falling back from `primaryValue` to `sum((price - discount) * quantity)` when empty or zero.
+- Supports dividing item prices and discounts by 100 (`priceInCents`, not applied to `primaryValue`), subtracting per-item discounts (`subtractDiscount`), and falling back from `primaryValue` to `sum((price - discount) * quantity)` when empty or zero.
 - Converts decimal and string quantities (`"2.0"` to `2`), defaulting `0`, negative, or invalid values to `1`.
 - Accepts array variables, JSON-stringified arrays or objects, and single product objects; drops `null` and non-object entries.
 - Resolves dot-notation paths (such as `variant.price.amount`) in all key fields and custom parameter mappings.
@@ -23,10 +23,10 @@ Google Tag Manager Web variable template that converts ecommerce product arrays 
 | | `num_items` / `value` | Integer / float |
 | Google Ads | `ecomm_prodid` | `[ "101", "202" ]` |
 | | `ecomm_totalvalue` | Float |
-| | `items_retail` | `[ { id, price, quantity, google_business_vertical: "retail" } ]` (+ optional `item_brand`, `item_variant`, `coupon`) |
-| | `items_offline` | `[ { productId, unitPrice, quantity } ]` (+ optional `item_brand`, `item_variant`, `coupon`) |
+| | `items_retail` | `[ { id, price, quantity, google_business_vertical: "retail" } ]` (+ `item_brand`, `item_variant`, `coupon` only when the matching key field is set) |
+| | `items_offline` | `[ { productId, unitPrice, quantity } ]` (+ `item_brand`, `item_variant`, `coupon` only when the matching key field is set) |
 | | `value` | Float |
-| GA4 | `items` | `[ { item_id, item_name, price, quantity, item_category } ]` (+ optional `item_brand`, `item_variant`, `coupon`) |
+| GA4 | `items` | `[ { item_id, item_name, price, quantity, item_category } ]` (+ `item_brand`, `item_variant`, `coupon` when present; key fields default to those names) |
 | | `item_ids` / `items_name` / `value` | IDs array / names array / float |
 | TikTok | `contents` | `[ { content_id, content_type, content_name, content_category, price, quantity } ]` |
 | | `content_ids` / `quantity` / `value` | IDs array / integer / float |
