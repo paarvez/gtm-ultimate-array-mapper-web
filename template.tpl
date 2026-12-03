@@ -885,60 +885,29 @@ ___TEMPLATE_PARAMETERS___
         ]
       },
       {
-      "type": "TEXT",
-      "name": "keyCat",
-      "displayName": "Product Category Key",
-      "help": "The property name for product category in your source array. Defaults to 'item_category'.",
-      "simpleValueType": true,
-      "valueHint": "item_category",
-      "enablingConditions": [
-        {
-                "paramName": "meta_task",
-                "paramValue": "category",
-                "type": "EQUALS"
-        },
-        {
-                "paramName": "ga4_task",
-                "paramValue": "items",
-                "type": "EQUALS"
-        },
-        {
-                "paramName": "tiktok_task",
-                "paramValue": "category",
-                "type": "EQUALS"
-        },
-        {
-                "paramName": "twitter_task",
-                "paramValue": "category",
-                "type": "EQUALS"
-        },
-        {
-                "paramName": "snap_task",
-                "paramValue": "category",
-                "type": "EQUALS"
-        },
-        {
-                "paramName": "pinterest_task",
-                "paramValue": "category",
-                "type": "EQUALS"
-        },
-        {
-                "paramName": "klaviyo_task",
-                "paramValue": "items",
-                "type": "EQUALS"
-        },
-        {
-                "paramName": "klaviyo_task",
-                "paramValue": "item",
-                "type": "EQUALS"
-        },
-        {
-                "paramName": "klaviyo_task",
-                "paramValue": "categories",
-                "type": "EQUALS"
-        }
-]
-    },
+        "type": "TEXT",
+        "name": "keyCat",
+        "displayName": "Product Category Key",
+        "help": "The property name for product category in your source array. Defaults to 'item_category'.",
+        "simpleValueType": true,
+        "valueHint": "item_category",
+        "enablingConditions": [
+          { "paramName": "meta_task", "paramValue": "category", "type": "EQUALS" },
+          { "paramName": "ga4_task", "paramValue": "items", "type": "EQUALS" },
+          { "paramName": "tiktok_task", "paramValue": "contents", "type": "EQUALS" },
+          { "paramName": "tiktok_task", "paramValue": "category", "type": "EQUALS" },
+          { "paramName": "twitter_task", "paramValue": "category", "type": "EQUALS" },
+          { "paramName": "snap_task", "paramValue": "contents", "type": "EQUALS" },
+          { "paramName": "snap_task", "paramValue": "category", "type": "EQUALS" },
+          { "paramName": "pinterest_task", "paramValue": "contents", "type": "EQUALS" },
+          { "paramName": "pinterest_task", "paramValue": "items", "type": "EQUALS" },
+          { "paramName": "pinterest_task", "paramValue": "category", "type": "EQUALS" },
+          { "paramName": "klaviyo_task", "paramValue": "items", "type": "EQUALS" },
+          { "paramName": "klaviyo_task", "paramValue": "item", "type": "EQUALS" },
+          { "paramName": "klaviyo_task", "paramValue": "categories", "type": "EQUALS" },
+          { "paramName": "reddit_task", "paramValue": "items", "type": "EQUALS" }
+        ]
+      },
       {
         "type": "TEXT",
         "name": "googleBusinessVertical",
@@ -1053,7 +1022,6 @@ const makeString = require('makeString');
 const makeTableMap = require('makeTableMap');
 const getType = require('getType');
 const Math = require('Math');
-const Object = require('Object');
 const JSON = require('JSON');
 
 const keyId = data.keyId || 'item_id';
@@ -1069,8 +1037,9 @@ const inputArray = data.orderItems;
 if (getType(inputArray) !== 'array' || !inputArray.length) return;
 
 function getId(item) {
+  if (!item) return undefined;
   let id = item[keyId];
-  if (data.useAdditionalKeyId && data.keyIdAdditional && item[data.keyIdAdditional]) {
+  if (!id && data.useAdditionalKeyId && data.keyIdAdditional && item[data.keyIdAdditional]) {
     id = item[data.keyIdAdditional];
   }
   if (data.formatIdInShopifyFormat && data.shopifyKeyVariant && item[data.shopifyKeyVariant]) {
@@ -1095,16 +1064,7 @@ function applyCustomParams(targetObj, sourceItem) {
 
 function runTask() {
   const platform = data.platform;
-  const dataKeys = Object.keys(data);
-  let task;
-
-  for (let i = 0; i < dataKeys.length; i++) {
-    const k = dataKeys[i];
-    if (k.indexOf('_task') !== -1 && data[k]) {
-      task = data[k];
-      break;
-    }
-  }
+  const task = data[platform + '_task'];
 
   let result;
   switch (task) {
@@ -1158,6 +1118,7 @@ function getGoogleAdsRetailItems(arr) {
   const vertical = data.googleBusinessVertical || 'retail';
   let items = [];
   for (let i = 0; i < arr.length; i++) {
+    if (!arr[i]) continue;
     let itemObj = {
       id: cleanId(getId(arr[i])),
       price: cleanPrice(arr[i][keyPr]),
@@ -1173,6 +1134,7 @@ function getGoogleAdsRetailItems(arr) {
 function getGoogleAdsOfflineItems(arr) {
   let items = [];
   for (let i = 0; i < arr.length; i++) {
+    if (!arr[i]) continue;
     let itemObj = {
       productId: cleanId(getId(arr[i])),
       unitPrice: cleanPrice(arr[i][keyPr]),
@@ -1188,6 +1150,7 @@ function getContents(arr, platform) {
   let contents = [];
 
   for (let i = 0; i < arr.length; i++) {
+    if (!arr[i]) continue;
     let qt = cleanQuantity(arr[i][keyQt]);
 
     if (platform === 'meta') {
@@ -1203,6 +1166,7 @@ function getContents(arr, platform) {
     if (platform === 'snap') {
       let itemObj = {
         id: cleanId(getId(arr[i])),
+        item_category: arr[i][keyCat],
         item_price: cleanPrice(arr[i][keyPr]),
         quantity: qt
       };
@@ -1211,12 +1175,12 @@ function getContents(arr, platform) {
     }
 
     if (platform === 'tiktok') {
-      const contentType = data.contentType || 'product';
       const id = getId(arr[i]);
       let itemObj = {
         content_id: id ? cleanId(id) : undefined,
-        content_type: contentType,
+        content_type: 'product',
         content_name: arr[i][keyNm],
+        content_category: arr[i][keyCat],
         quantity: qt,
         price: cleanPrice(arr[i][keyPr])
       };
@@ -1241,7 +1205,8 @@ function getContents(arr, platform) {
         id: cleanId(getId(arr[i])),
         item_price: cleanPrice(arr[i][keyPr]),
         quantity: qt,
-        item_name: arr[i][keyNm]
+        item_name: arr[i][keyNm],
+        item_category: arr[i][keyCat]
       };
       applyCustomParams(itemObj, arr[i]);
       contents.push(itemObj);
@@ -1249,7 +1214,6 @@ function getContents(arr, platform) {
 
     if (platform === 'openai') {
       const keyCurrency = data.keyCurrency || 'currency';
-      const contentType = data.contentTypeOpenAI || 'product';
       const id = getId(arr[i]);
       const amount = cleanPrice(arr[i][keyPr]);
       const currency = arr[i][keyCurrency] || copyFromDataLayer(keyCurrency);
@@ -1258,7 +1222,7 @@ function getContents(arr, platform) {
         name: arr[i][keyNm] ? makeString(arr[i][keyNm]) : undefined,
         quantity: qt,
         amount: convertCurrencyValueToMinorUnit(amount, currency),
-        content_type: contentType,
+        content_type: 'product',
         currency: currency
       };
       applyCustomParams(itemObj, arr[i]);
@@ -1273,6 +1237,7 @@ function getItems(arr, platform) {
   let items = [];
 
   for (let i = 0; i < arr.length; i++) {
+    if (!arr[i]) continue;
     let qt = cleanQuantity(arr[i][keyQt]);
 
     if (platform === 'ga4') {
@@ -1329,7 +1294,8 @@ function getItems(arr, platform) {
         product_id: cleanId(getId(arr[i])),
         product_name: arr[i][keyNm],
         product_quantity: qt,
-        product_price: cleanPrice(arr[i][keyPr])
+        product_price: cleanPrice(arr[i][keyPr]),
+        product_category: arr[i][keyCat]
       };
       applyCustomParams(itemObj, arr[i]);
       items.push(itemObj);
@@ -1341,7 +1307,8 @@ function getItems(arr, platform) {
         id: id ? cleanId(id) : undefined,
         item_price: cleanPrice(arr[i][keyPr]),
         quantity: qt,
-        name: arr[i][keyNm]
+        name: arr[i][keyNm],
+        category: arr[i][keyCat]
       };
       applyCustomParams(itemObj, arr[i]);
       items.push(itemObj);
@@ -1374,6 +1341,7 @@ function getItems(arr, platform) {
 }
 
 function getItem(arr, platform) {
+  if (!arr[0]) return;
   if (platform === 'criteo') {
     let itemObj = {
       id: cleanId(getId(arr[0])),
@@ -1401,7 +1369,7 @@ function getValue(arr, platform) {
   const value = getTotalValue(arr, keyPr, keyQt);
   if (platform === 'openai') {
     const keyCurrency = data.keyCurrency || 'currency';
-    const currency = arr[0][keyCurrency] || copyFromDataLayer(keyCurrency);
+    const currency = (arr[0] && arr[0][keyCurrency]) || copyFromDataLayer(keyCurrency);
     return convertCurrencyValueToMinorUnit(value, currency);
   }
   return value;
@@ -1409,39 +1377,71 @@ function getValue(arr, platform) {
 
 function toFixed2(value) {
   if (value === undefined || value === null || value === '') return 0;
-  return Math.round(makeNumber(value) * 100) / 100;
+  const rounded = Math.round(makeNumber(value) * 100) / 100;
+  return rounded === 0 ? 0 : rounded;
+}
+
+function parseMonetaryNumber(val) {
+  const valType = getType(val);
+  if (valType === 'number') {
+    return val * 0 === 0 ? val : undefined;
+  }
+  if (valType !== 'string') return undefined;
+  const str = val.trim();
+  if (!str) return undefined;
+  const lower = str.toLowerCase();
+  if (lower === 'undefined' || lower === 'null' || lower === 'nan') return undefined;
+
+  const isNeg = str.charAt(0) === '-';
+  let clean = '';
+  for (let i = 0; i < str.length; i = i + 1) {
+    const ch = str.charAt(i);
+    if ((ch >= '0' && ch <= '9') || ch === '.' || ch === ',') {
+      clean = clean + ch;
+    }
+  }
+  if (!clean) return undefined;
+
+  const lastDot = clean.lastIndexOf('.');
+  const lastComma = clean.lastIndexOf(',');
+  if (lastDot !== -1 && lastComma !== -1) {
+    if (lastComma > lastDot) {
+      clean = clean.split('.').join('').split(',').join('.');
+    } else {
+      clean = clean.split(',').join('');
+    }
+  } else if (lastComma !== -1) {
+    const commaParts = clean.split(',');
+    if (commaParts.length === 2 && commaParts[1].length >= 1 && commaParts[1].length <= 2) {
+      clean = commaParts[0] + '.' + commaParts[1];
+    } else {
+      clean = clean.split(',').join('');
+    }
+  }
+
+  if (!clean || clean === '.') return undefined;
+  const parsed = makeNumber(isNeg ? '-' + clean : clean);
+  return parsed * 0 === 0 ? parsed : undefined;
 }
 
 function cleanPrice(val) {
-  if (val === undefined || val === null || val === '') return 0;
-  var s = makeString(val).trim();
-  var clean = '';
-  var dotCount = 0;
-  for (var i = 0; i < s.length; i = i + 1) {
-    var ch = s.charAt(i);
-    if (ch >= '0' && ch <= '9') {
-      clean = clean + ch;
-    } else if (ch === '.' && dotCount === 0) {
-      clean = clean + ch;
-      dotCount = dotCount + 1;
-    }
-  }
-  if (clean === '') return 0;
-  return toFixed2(makeNumber(clean));
+  const parsed = parseMonetaryNumber(val);
+  if (parsed === undefined) return 0;
+  return toFixed2(parsed);
 }
 
 function cleanQuantity(val) {
   if (val === undefined || val === null || val === '') return 1;
-  var s = makeString(val).trim();
-  var clean = '';
-  for (var i = 0; i < s.length; i = i + 1) {
-    var ch = s.charAt(i);
-    if (ch >= '0' && ch <= '9') {
-      clean = clean + ch;
-    }
+  const valType = getType(val);
+  if (valType !== 'number' && valType !== 'string') return 1;
+  let parsed = makeNumber(val);
+  if (parsed * 0 !== 0) {
+    parsed = parseMonetaryNumber(val);
   }
-  if (clean === '') return 1;
-  return makeInteger(clean);
+  if (parsed === undefined) return 1;
+  const qty = Math.floor(parsed);
+  if (qty * 0 !== 0 || qty <= 0) return 1;
+  return qty;
 }
 
 function cleanId(val) {
@@ -1452,7 +1452,9 @@ function cleanId(val) {
 function getIdsArray(arr) {
   let ids = [];
   for (let i = 0; i < arr.length; i++) {
-    ids.push(cleanId(getId(arr[i])));
+    if (!arr[i]) continue;
+    const id = cleanId(getId(arr[i]));
+    if (id) ids.push(id);
   }
   return ids;
 }
@@ -1460,7 +1462,7 @@ function getIdsArray(arr) {
 function getNamesArray(arr, nameKey) {
   let names = [];
   for (let i = 0; i < arr.length; i++) {
-    if (arr[i][nameKey]) names.push(makeString(arr[i][nameKey]));
+    if (arr[i] && arr[i][nameKey]) names.push(makeString(arr[i][nameKey]));
   }
   return names;
 }
@@ -1468,6 +1470,7 @@ function getNamesArray(arr, nameKey) {
 function getCategoriesArray(arr, catKey) {
   let cats = [];
   for (let i = 0; i < arr.length; i++) {
+    if (!arr[i]) continue;
     let c = arr[i][catKey];
     if (c) {
       let str = makeString(c).trim();
@@ -1480,18 +1483,19 @@ function getCategoriesArray(arr, catKey) {
 }
 
 function getSingleName(arr, nameKey) {
-  if (arr.length !== 1) return '';
+  if (arr.length !== 1 || !arr[0]) return '';
   return arr[0][nameKey] ? makeString(arr[0][nameKey]) : '';
 }
 
 function getSingleCategory(arr, catKey) {
-  if (arr.length !== 1) return '';
+  if (arr.length !== 1 || !arr[0]) return '';
   return arr[0][catKey] ? makeString(arr[0][catKey]) : '';
 }
 
 function getTotalValue(arr, priceKey, qtyKey) {
   let total = 0;
   for (let i = 0; i < arr.length; i++) {
+    if (!arr[i]) continue;
     let pr = cleanPrice(arr[i][priceKey]);
     let qt = cleanQuantity(arr[i][qtyKey]);
     total = total + (pr * qt);
@@ -1502,6 +1506,7 @@ function getTotalValue(arr, priceKey, qtyKey) {
 function getTotalQuantity(arr, qtyKey) {
   let total = 0;
   for (let i = 0; i < arr.length; i++) {
+    if (!arr[i]) continue;
     total = total + cleanQuantity(arr[i][qtyKey]);
   }
   return total;
